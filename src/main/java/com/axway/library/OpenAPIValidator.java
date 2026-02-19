@@ -27,6 +27,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 /**
  * OpenAPIValidator
@@ -188,7 +189,19 @@ public class OpenAPIValidator implements Serializable {
             List<MessageValidation> messageValidationFormatError = new ArrayList<>();
             for (Message message : validationReport.getMessages()) {
                 Utils.traceMessage(message.getMessage(), TraceLevel.valueOf(message.getLevel().name()));
-                var messageValidation = new MessageValidation(message.getKey(), message.getMessage().replaceAll("\"", ""));
+                var messageValidation = new MessageValidation();
+                messageValidation.setKey(message.getKey());
+                messageValidation.setMessage(message.getMessage().replaceAll("\"", ""));
+                if (!messageValidation.getMessage().isEmpty()) {
+                    var pattern = Pattern.compile("\\(\\[(.*?)]\\)");
+                    var matcher = pattern.matcher(messageValidation.getMessage());
+
+                    if (matcher.find()) {
+                        var fields = matcher.group(1).split(",");
+                        messageValidation.setFields(List.of(fields));
+                        messageValidation.setField(fields[0]);
+                    }
+                }
                 if (message.getKey().contains("validation.request.body.schema.required") || message.getKey().contains("validation.request.parameter.header.missing") || message.getKey().contains("validation.request.parameter.query.missing")) {
                     messageValidationRequired.add(messageValidation);
                     messageValidationError.setMessageValidationRequired(messageValidationRequired);

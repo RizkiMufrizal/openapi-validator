@@ -59,6 +59,8 @@ def invoke(msg) {
             for (def message : validationReport.getMessageValidationRequired()) {
                 Trace.info('message required : ' + message.getMessage())
                 Trace.info('key: ' + message.getKey())
+                Trace.info('field: ' + message.getField())
+                Trace.info('fields: ' + message.getFields())
             }
         }
 
@@ -66,6 +68,8 @@ def invoke(msg) {
             for (def message : validationReport.getMessageValidationFormatError()) {
                 Trace.info('message format data error: ' + message.getMessage())
                 Trace.info('key: ' + message.getKey())
+                Trace.info('field: ' + message.getField())
+                Trace.info('fields: ' + message.getFields())
             }
         }
         return rc
