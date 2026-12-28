@@ -3,7 +3,8 @@ package com.axway.library;
 import com.atlassian.oai.validator.OpenApiInteractionValidator;
 import com.atlassian.oai.validator.OpenApiInteractionValidator.ApiLoadException;
 import com.atlassian.oai.validator.model.Request;
-import com.atlassian.oai.validator.model.Response;
+import com.atlassian.oai.validator.model.SimpleRequest;
+import com.atlassian.oai.validator.model.SimpleResponse;
 import com.atlassian.oai.validator.report.ValidationReport;
 import com.atlassian.oai.validator.report.ValidationReport.Message;
 import com.axway.library.common.CacheInstance;
@@ -22,11 +23,8 @@ import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.function.BiConsumer;
 import java.util.regex.Pattern;
 
 /**
@@ -191,7 +189,7 @@ public class OpenAPIValidator implements Serializable {
                 Utils.traceMessage(message.getMessage(), TraceLevel.valueOf(message.getLevel().name()));
                 var messageValidation = new MessageValidation();
                 messageValidation.setKey(message.getKey());
-                messageValidation.setMessage(message.getMessage().replaceAll("\"", ""));
+                messageValidation.setMessage(message.getMessage().replace("\"", ""));
                 if (!messageValidation.getMessage().isEmpty()) {
                     var pattern = Pattern.compile("\\(\\[(.*?)]\\)");
                     var matcher = pattern.matcher(messageValidation.getMessage());
@@ -227,77 +225,43 @@ public class OpenAPIValidator implements Serializable {
         return _validateResponse(payload, verb, path, status, headers);
     }
 
+    private static void copyHeaders(HeaderSet headers, BiConsumer<String, List<String>> addHeader) {
+        if (headers == null) return;
+        headers.getHeaderNames().forEachRemaining(name ->
+                addHeader.accept(name, new ArrayList<>(Utils.getHeaderValues(headers, name))));
+        if (headers.getHeaderEntry("Content-Type") == null) {
+            addHeader.accept("Content-Type", List.of("application/json"));
+        }
+    }
+
     private ValidationReport _validateRequest(final String payload, final String verb, final String path, final QueryStringHeaderSet queryParams, final HeaderSet headers) {
-        Request request = new Request() {
-            @Override
-            public String getPath() {
-                return path;
-            }
-
-            @Override
-            public Method getMethod() {
-                return Request.Method.valueOf(verb);
-            }
-
-            @Override
-            public Optional<String> getBody() {
-                return Optional.ofNullable(payload);
-            }
-
-            @Override
-            public Collection<String> getQueryParameters() {
-                if (queryParams == null) return Collections.emptyList();
-                return (queryParams.size() == 0) ? Collections.emptyList() : queryParams.getHeaderSet();
-            }
-
-            @Override
-            public Collection<String> getQueryParameterValues(String name) {
-                if (queryParams == null) return Collections.emptyList();
-                ArrayList<String> values = queryParams.getHeaderValues(name);
-                if (values == null) return Collections.emptyList();
+        var request = new SimpleRequest.Builder(Request.Method.valueOf(verb), path);
+        if (payload != null) request.withBody(payload);
+        copyHeaders(headers, request::withHeader);
+        if (queryParams != null && queryParams.size() > 0) {
+            for (String name : queryParams.getHeaderSet()) {
+                var values = queryParams.getHeaderValues(name);
+                if (values == null) continue;
                 if (decodeQueryParams) {
-                    values.replaceAll(headerValue -> URLDecoder.decode(headerValue, StandardCharsets.UTF_8));
+                    values = new ArrayList<>(values);
+                    values.replaceAll(value -> URLDecoder.decode(value, StandardCharsets.UTF_8));
                 }
-                return values;
+                request.withQueryParam(name, values);
             }
+        }
 
-            @Override
-            public Map<String, Collection<String>> getHeaders() {
-                // Not used for the validation
-                return null;
-            }
-
-            @Override
-            public Collection<String> getHeaderValues(String name) {
-                return Utils.getHeaderValues(headers, name);
-            }
-        };
-
-        var validationReport = validator.validateRequest(request);
+        var validationReport = validator.validateRequest(request.build());
         // Finally remove the Content-Type header if exists, as it exists additionally in http.content.headers
-        Utils.removeContentTypeHeader(headers);
+        if (headers != null) Utils.removeContentTypeHeader(headers);
         return validationReport;
     }
 
     private ValidationReport _validateResponse(final String payload, String verb, String path, final int status, final HeaderSet headers) {
-        Response response = new Response() {
-            @Override
-            public int getStatus() {
-                return status;
-            }
+        var response = SimpleResponse.Builder.status(status);
+        if (payload != null) response.withBody(payload);
+        copyHeaders(headers, response::withHeader);
 
-            @Override
-            public Collection<String> getHeaderValues(String name) {
-                return Utils.getHeaderValues(headers, name);
-            }
-
-            @Override
-            public Optional<String> getBody() {
-                return Optional.ofNullable(payload);
-            }
-        };
-
-        ValidationReport validationReport = validator.validateResponse(path, Request.Method.valueOf(verb), response);
+        ValidationReport validationReport = validator.validateResponse(path, Request.Method.valueOf(verb), response.build());
         if (validationReport.hasErrors()) {
             for (Message message : validationReport.getMessages()) {
                 Utils.traceMessage(message.getMessage(), TraceLevel.valueOf(message.getLevel().name()));

@@ -39,6 +39,8 @@ dependencies {
     compileOnly("org.projectlombok:lombok:${DependencyVersions.LOMBOK}")
     annotationProcessor("org.projectlombok:lombok:${DependencyVersions.LOMBOK}")
     implementation("org.apache.httpcomponents.client5:httpclient5:${DependencyVersions.HTTPCLIENT5}")
-    implementation("com.atlassian.oai:swagger-request-validator-core:${DependencyVersions.SWAGGER_REQUEST_VALIDATOR_CORE}")
+    implementation("com.atlassian.oai:swagger-request-validator-core:${DependencyVersions.SWAGGER_REQUEST_VALIDATOR_CORE}") {
+        exclude(group = "com.sun.mail", module = "mailapi")
+    }
     implementation(fileTree(mapOf("dir" to "apigw-dependencies/${DependencyVersions.APIGW_DEPENDENCY}", "include" to listOf("*.jar"))))
 }
