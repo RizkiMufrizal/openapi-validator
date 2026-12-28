@@ -6,7 +6,7 @@
 
     <groupId>com.axway.library</groupId>
     <artifactId>openapi-validator</artifactId>
-    <version>1.0.2</version>
+    <version>1.0.3</version>
 
     <properties>
         <maven.compiler.source>11</maven.compiler.source>
@@ -18,11 +18,24 @@
         <apigateway.version>7.7.0-20250530</apigateway.version>
         <apigateway.library.version>7.7.0.20250530-1</apigateway.library.version>
         <apigateway.common.version>2.12.1</apigateway.common.version>
-        <jackson-core.version>2.15.2</jackson-core.version>
+        <jackson.version>2.17.1</jackson.version>
         <httpclient5.version>5.3</httpclient5.version>
         <swagger-request-validator-core.version>2.46.0</swagger-request-validator-core.version>
         <ehcache.version>2.10.9.2</ehcache.version>
+        <javax.mail-api.version>1.6.2</javax.mail-api.version>
     </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>com.fasterxml.jackson</groupId>
+                <artifactId>jackson-bom</artifactId>
+                <version>${jackson.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
 
@@ -30,12 +43,10 @@
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-core</artifactId>
-            <version>${jackson-core.version}</version>
         </dependency>
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
-            <version>${jackson-core.version}</version>
         </dependency>
         <!-- please check compatibility with your axway version -->
 
@@ -65,6 +76,13 @@
             <groupId>net.sf.ehcache</groupId>
             <artifactId>ehcache</artifactId>
             <version>${ehcache.version}</version>
+        </dependency>
+
+        <!-- Required by json-schema-validator without the legacy mail handlers. -->
+        <dependency>
+            <groupId>javax.mail</groupId>
+            <artifactId>javax.mail-api</artifactId>
+            <version>${javax.mail-api.version}</version>
         </dependency>
 
         <!-- api gw dependencies -->
